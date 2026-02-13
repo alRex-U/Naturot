@@ -1,19 +1,20 @@
 package org.alrex.naturot.util;
 
-import net.minecraft.util.math.vector.Quaternion;
-import net.minecraft.util.math.vector.Vector3d;
-import net.minecraft.util.math.vector.Vector3f;
-import net.minecraft.util.math.vector.Vector3i;
+
+import com.mojang.math.Quaternion;
+import com.mojang.math.Vector3f;
+import net.minecraft.core.Vec3i;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Random;
 
 public class VecUtils {
-    public static Vector3f toVector3f(Vector3i vec){
+    public static Vector3f toVector3f(Vec3i vec){
         return new Vector3f(vec.getX(),vec.getY(), vec.getZ());
     }
 
-    public static Vector3d toVector3d(Vector3i vec){
-        return new Vector3d(vec.getX(),vec.getY(), vec.getZ());
+    public static Vec3 toVector3d(Vec3i vec){
+        return new Vec3(vec.getX(),vec.getY(), vec.getZ());
     }
 
     public static Vector3f rotate(Vector3f vec, Quaternion rotation){
@@ -26,7 +27,7 @@ public class VecUtils {
         result.mul(conj);
         return new Vector3f(result.i(),result.j(),result.k());
     }
-    public static Vector3d rotate(Vector3d vec, Quaternion rotation){
+    public static Vec3 rotate(Vec3 vec, Quaternion rotation){
         Quaternion result=new Quaternion(rotation);
         Quaternion conj=new Quaternion(rotation);
         {
@@ -34,11 +35,11 @@ public class VecUtils {
         }
         result.mul(new Quaternion((float) vec.x(), (float) vec.y(), (float) vec.z(),0));
         result.mul(conj);
-        return new Vector3d(result.i(),result.j(),result.k());
+        return new Vec3(result.i(),result.j(),result.k());
     }
 
     public static Vector3f getRandomUnit(Random random){
-        Vector3d vec=new Vector3d(random.nextFloat()-0.5f,random.nextFloat()-0.5f,random.nextFloat()-0.5f).normalize();
-        return vec != Vector3d.ZERO ? new Vector3f(vec) : Vector3f.XP.copy();
+        Vec3 vec=new Vec3(random.nextFloat()-0.5f,random.nextFloat()-0.5f,random.nextFloat()-0.5f).normalize();
+        return vec != Vec3.ZERO ? new Vector3f(vec) : Vector3f.XP.copy();
     }
 }

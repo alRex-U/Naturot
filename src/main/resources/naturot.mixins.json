@@ -9,7 +9,7 @@
     "common.ExplosionMixin",
     "common.FallingBlockEntityMixin",
     "common.PistonTileEntityMixin",
-    "common.TNTEntityMixin"
+    "common.PrimedTntMixin"
   ],
   "client": [
     "client.FallingBlockRendererMixin",

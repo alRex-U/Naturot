@@ -1,9 +1,9 @@
 package org.alrex.naturot.mixin.common;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.item.FallingBlockEntity;
-import net.minecraft.world.World;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.level.Level;
 import org.alrex.naturot.common.rotation.EulerRotation;
 import org.alrex.naturot.common.rotation.IEulerRotatable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,12 +16,13 @@ import javax.annotation.Nullable;
 
 @Mixin(FallingBlockEntity.class)
 public abstract class FallingBlockEntityMixin extends Entity implements IEulerRotatable {
-    public FallingBlockEntityMixin(EntityType<?> p_i48580_1_, World p_i48580_2_) {
-        super(p_i48580_1_, p_i48580_2_);
+
+    public FallingBlockEntityMixin(EntityType<?> p_19870_, Level p_19871_) {
+        super(p_19870_, p_19871_);
     }
 
-    @Inject(method = "<init>(Lnet/minecraft/entity/EntityType;Lnet/minecraft/world/World;)V",at=@At("TAIL"))
-    private void onInit(EntityType<?> type, World world, CallbackInfo ci){
+    @Inject(method = "<init>(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V",at=@At("TAIL"))
+    private void onInit(EntityType<?> type, Level world, CallbackInfo ci){
         if (world.isClientSide()){
             naturot$rotation = EulerRotation.withRandomSlowRotation(world.getRandom());
         }

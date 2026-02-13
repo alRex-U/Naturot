@@ -1,13 +1,13 @@
 package org.alrex.naturot.common.rotation;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.nbt.INBT;
-import net.minecraft.util.Direction;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.vector.Quaternion;
-import net.minecraft.util.math.vector.Vector3d;
-import net.minecraft.util.math.vector.Vector3f;
+import com.mojang.math.Quaternion;
+import com.mojang.math.Vector3f;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.alrex.naturot.NaturotConfig;
@@ -82,7 +82,7 @@ public class EulerRotation{
         setAngularVelocity(angularVelocity);
         setRotationAxis(rotationAxis);
     }
-    public void setRotation(Vector3d rotationAxis,float angularVelocity){
+    public void setRotation(Vec3 rotationAxis, float angularVelocity){
         setAngularVelocity(angularVelocity);
         setRotationAxis(rotationAxis);
     }
@@ -95,9 +95,9 @@ public class EulerRotation{
             angularVelocity=0;
         }
     }
-    public void setRotationAxis(Vector3d rotationAxis) {
+    public void setRotationAxis(Vec3 rotationAxis) {
         rotationAxis = rotationAxis.normalize();
-        if (rotationAxis==Vector3d.ZERO){
+        if (rotationAxis==Vec3.ZERO){
             this.rotationAxis=Vector3f.XP.copy();
             angularVelocity=0;
         }else {
@@ -133,7 +133,7 @@ public class EulerRotation{
         float friction;
         if (entity.isOnGround()){
             BlockPos pos= entity.getBlockPosBelowThatAffectsMyMovement();
-            friction = entity.level.getBlockState(pos).getSlipperiness(entity.level, pos, entity);
+            friction = entity.level.getBlockState(pos).getFriction(entity.level, pos, entity);
         }else if (entity.isInWater()) {
             friction=0.9f;
         } else if (entity.isInLava()){
@@ -153,14 +153,14 @@ public class EulerRotation{
     private void rotateToFollowFlatPlane(Direction planeDirection){
         Quaternion currentRotation=getRotation();
         double cos=Double.NEGATIVE_INFINITY;
-        Vector3d planeDirectionVec= VecUtils.toVector3d(planeDirection.getNormal());
+        Vec3 planeDirectionVec= VecUtils.toVector3d(planeDirection.getNormal());
 
-        Vector3d touchingPlaneNormal=Vector3d.ZERO;
+        Vec3 touchingPlaneNormal=Vec3.ZERO;
 
         // Calculate which plane of this should be touch for given plane
         for (Direction originalDirection:Direction.values()){
-            Vector3d directionVec= VecUtils.toVector3d(originalDirection.getNormal());
-            Vector3d rotatedDirection= VecUtils.rotate(directionVec,currentRotation);
+            Vec3 directionVec= VecUtils.toVector3d(originalDirection.getNormal());
+            Vec3 rotatedDirection= VecUtils.rotate(directionVec,currentRotation);
             double dot=rotatedDirection.dot(planeDirectionVec);
             if (dot > cos){
                 cos=dot;
@@ -168,9 +168,9 @@ public class EulerRotation{
             }
         }
 
-        Vector3d rotationVec=touchingPlaneNormal.cross(planeDirectionVec);
-        Vector3d rotationAxis=rotationVec.normalize();
-        if (rotationVec == Vector3d.ZERO)return;
+        Vec3 rotationVec=touchingPlaneNormal.cross(planeDirectionVec);
+        Vec3 rotationAxis=rotationVec.normalize();
+        if (rotationVec == Vec3.ZERO)return;
         double rotationAngle=Math.asin(rotationVec.length());
 
         Quaternion rotation=new Vector3f(rotationAxis).rotation((float) rotationAngle);
@@ -181,7 +181,7 @@ public class EulerRotation{
         Vector3f rotatedRotationAxis= VecUtils.rotate(this.rotationAxis,rotation);
 
         rotatedRotationAxis.mul(Math.abs(planeDirection.getStepX()),Math.abs(planeDirection.getStepY()),Math.abs(planeDirection.getStepZ()));
-        double rotationDampingFactor=new Vector3d(rotatedRotationAxis).length();
+        double rotationDampingFactor=new Vec3(rotatedRotationAxis).length();
         if (rotatedRotationAxis.normalize()) {
             this.rotationAxis = rotatedRotationAxis;
             setAngularVelocity((float) (getAngularVelocity() * rotationDampingFactor));
@@ -218,8 +218,8 @@ public class EulerRotation{
         }
     }
 
-    public CompoundNBT save(){
-        CompoundNBT tag=new CompoundNBT();
+    public CompoundTag save(){
+        CompoundTag tag=new CompoundTag();
         tag.putFloat("xRot",xRot);
         tag.putFloat("yRot",yRot);
         tag.putFloat("zRot",zRot);
@@ -229,15 +229,14 @@ public class EulerRotation{
         tag.putFloat("rSpeed",angularVelocity);
         return tag;
     }
-    public void load(INBT tag){
-        if (!(tag instanceof CompoundNBT))return;
-        CompoundNBT nbt=(CompoundNBT) tag;
+    public void load(Tag tag){
+        if (!(tag instanceof CompoundTag nbt))return;
 
         if (nbt.contains("xRot"))xRot=xRotO=nbt.getFloat("xRot");
         if (nbt.contains("yRot"))yRot=yRotO=nbt.getFloat("yRot");
         if (nbt.contains("zRot"))zRot=zRotO=nbt.getFloat("zRot");
         if (nbt.contains("rAxisX") && nbt.contains("rAxisY") && nbt.contains("rAxisZ")){
-            setRotationAxis(new Vector3d(
+            setRotationAxis(new Vec3(
                     nbt.getFloat("rAxisX"),
                     nbt.getFloat("rAxisY"),
                     nbt.getFloat("rAxisZ")

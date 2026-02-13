@@ -1,29 +1,27 @@
 package org.alrex.naturot.mixin.client;
 
-import com.mojang.blaze3d.matrix.MatrixStack;
-import com.mojang.blaze3d.vertex.IVertexBuilder;
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Quaternion;
+import net.minecraft.CrashReport;
+import net.minecraft.CrashReportCategory;
+import net.minecraft.ReportedException;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
+import net.minecraft.client.renderer.block.ModelBlockRenderer;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.entity.EntityRenderer;
-import net.minecraft.client.renderer.entity.EntityRendererManager;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.FallingBlockRenderer;
-import net.minecraft.client.renderer.model.BakedQuad;
-import net.minecraft.client.renderer.model.IBakedModel;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.crash.CrashReport;
-import net.minecraft.crash.CrashReportCategory;
-import net.minecraft.crash.ReportedException;
-import net.minecraft.entity.item.FallingBlockEntity;
-import net.minecraft.util.Direction;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.vector.Quaternion;
-import net.minecraft.util.math.vector.Vector3d;
-import net.minecraft.util.math.vector.Vector3f;
-import net.minecraft.util.math.vector.Vector3i;
-import net.minecraft.world.IBlockDisplayReader;
-import net.minecraft.world.World;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.client.ForgeHooksClient;
 import net.minecraftforge.client.model.data.EmptyModelData;
 import net.minecraftforge.client.model.data.IModelData;
@@ -44,35 +42,36 @@ import java.util.Random;
 
 @Mixin(FallingBlockRenderer.class)
 public abstract class FallingBlockRendererMixin extends EntityRenderer<FallingBlockEntity> {
-    protected FallingBlockRendererMixin(EntityRendererManager p_i46179_1_) {
-        super(p_i46179_1_);
+
+    protected FallingBlockRendererMixin(EntityRendererProvider.Context p_174008_) {
+        super(p_174008_);
     }
 
-    @Inject(method = "render(Lnet/minecraft/entity/item/FallingBlockEntity;FFLcom/mojang/blaze3d/matrix/MatrixStack;Lnet/minecraft/client/renderer/IRenderTypeBuffer;I)V",at=@At("HEAD"),cancellable = true)
-    public void onRender(FallingBlockEntity entity, float p_225623_2_, float partialTick, MatrixStack matrixStack, IRenderTypeBuffer renderTypeBuffer, int packedLight, CallbackInfo ci) {
-        if (!(entity instanceof IEulerRotatable))return;
-        EulerRotation eulerRotation=((IEulerRotatable)entity).getRotation();
+    @Inject(method = "render(Lnet/minecraft/world/entity/item/FallingBlockEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",at=@At("HEAD"),cancellable = true)
+    public void onRender(FallingBlockEntity entity, float p_225623_2_, float partialTick, PoseStack poseStack, MultiBufferSource multiBufferSource, int packedLight, CallbackInfo ci) {
+        if (!(entity instanceof IEulerRotatable rotatable))return;
+        EulerRotation eulerRotation=rotatable.getRotation();
         if (eulerRotation == null)return;
 
-        BlockState blockstate = entity.getBlockState();
-        if (blockstate.getRenderShape() == BlockRenderType.MODEL) {
-            World world = entity.getLevel();
+        var blockstate = entity.getBlockState();
+        if (blockstate.getRenderShape() == RenderShape.MODEL) {
+            var world = entity.getLevel();
             if (blockstate != world.getBlockState(entity.blockPosition())
-                    && blockstate.getRenderShape() != BlockRenderType.INVISIBLE
+                    && blockstate.getRenderShape() != RenderShape.INVISIBLE
             ) {
-                matrixStack.pushPose();
-                BlockPos blockpos = new BlockPos(entity.getX(), entity.getBoundingBox().maxY, entity.getZ());
-                Quaternion rotation=eulerRotation.getRotation(partialTick);
+                poseStack.pushPose();
+                var blockpos = new BlockPos(entity.getX(), entity.getBoundingBox().maxY, entity.getZ());
+                var rotation=eulerRotation.getRotation(partialTick);
 
-                matrixStack.translate(0,0.5,0);
-                matrixStack.mulPose(rotation);
-                matrixStack.translate(-0.5, -0.5, -0.5);
-                BlockRendererDispatcher blockrendererdispatcher = Minecraft.getInstance().getBlockRenderer();
+                poseStack.translate(0,0.5,0);
+                poseStack.mulPose(rotation);
+                poseStack.translate(-0.5, -0.5, -0.5);
+                var blockrendererdispatcher = Minecraft.getInstance().getBlockRenderer();
                 CachedShade cachedShade = new CachedShade(world);
 
                 for(RenderType renderType:RenderType.chunkBufferLayers()){
-                    if (RenderTypeLookup.canRenderInLayer(blockstate, renderType)) {
-                        ForgeHooksClient.setRenderLayer(renderType);
+                    if (ItemBlockRenderTypes.canRenderInLayer(blockstate, renderType)) {
+                        ForgeHooksClient.setRenderType(renderType);
                         naturot$renderBlockModel(
                                 blockrendererdispatcher.getModelRenderer(),
                                 world,
@@ -80,8 +79,8 @@ public abstract class FallingBlockRendererMixin extends EntityRenderer<FallingBl
                                 blockstate,
                                 blockpos,
                                 rotation,
-                                matrixStack,
-                                renderTypeBuffer.getBuffer(renderType),
+                                poseStack,
+                                multiBufferSource.getBuffer(renderType),
                                 new Random(),
                                 blockstate.getSeed(entity.getStartPos()),
                                 OverlayTexture.NO_OVERLAY,
@@ -90,9 +89,9 @@ public abstract class FallingBlockRendererMixin extends EntityRenderer<FallingBl
                     }
                 }
 
-                ForgeHooksClient.setRenderLayer((RenderType)null);
-                matrixStack.popPose();
-                super.render(entity, p_225623_2_, partialTick, matrixStack, renderTypeBuffer, packedLight);
+                ForgeHooksClient.setRenderType((RenderType)null);
+                poseStack.popPose();
+                super.render(entity, p_225623_2_, partialTick, poseStack, multiBufferSource, packedLight);
             }
         }
 
@@ -101,35 +100,35 @@ public abstract class FallingBlockRendererMixin extends EntityRenderer<FallingBl
 
     @Unique
     private void naturot$renderBlockModel(
-            BlockModelRenderer modelRenderer,
-            IBlockDisplayReader blockDisplayReader,
-            IBakedModel bakedModel,
+            ModelBlockRenderer modelRenderer,
+            BlockAndTintGetter blockAndTintGetter,
+            BakedModel bakedModel,
             BlockState blockState,
             BlockPos blockPos,
             Quaternion rotation,
-            MatrixStack matrixStack,
-            IVertexBuilder vertexBuilder,
+            PoseStack poseStack,
+            VertexConsumer vertexConsumer,
             Random rand,
             long blockStateSeed,
             int combinedOverlayIn,
             CachedShade cachedShade
     ){
 
-        boolean flag = Minecraft.useAmbientOcclusion() && blockState.getLightValue(blockDisplayReader, blockPos) == 0 && bakedModel.useAmbientOcclusion();
-        Vector3d vector3d = blockState.getOffset(blockDisplayReader, blockPos);
-        matrixStack.translate(vector3d.x, vector3d.y, vector3d.z);
-        IModelData modelData = bakedModel.getModelData(blockDisplayReader, blockPos, blockState, EmptyModelData.INSTANCE);
+        boolean flag = Minecraft.useAmbientOcclusion() && blockState.getLightEmission(blockAndTintGetter, blockPos) == 0 && bakedModel.useAmbientOcclusion();
+        var vector3d = blockState.getOffset(blockAndTintGetter, blockPos);
+        poseStack.translate(vector3d.x, vector3d.y, vector3d.z);
+        IModelData modelData = bakedModel.getModelData(blockAndTintGetter, blockPos, blockState, EmptyModelData.INSTANCE);
 
         try {
             this.naturot$renderBlock(
                     modelRenderer,
-                    blockDisplayReader,
+                    blockAndTintGetter,
                     bakedModel,
                     blockState,
                     blockPos,
                     rotation,
-                    matrixStack,
-                    vertexBuilder,
+                    poseStack,
+                    vertexConsumer,
                     rand,
                     blockStateSeed,
                     combinedOverlayIn,
@@ -139,7 +138,7 @@ public abstract class FallingBlockRendererMixin extends EntityRenderer<FallingBl
         } catch (Throwable throwable) {
             CrashReport crashreport = CrashReport.forThrowable(throwable, "Rendering Rotatable Falling Block by "+ Naturot.MOD_ID);
             CrashReportCategory crashreportcategory = crashreport.addCategory("Block model being tesselated");
-            CrashReportCategory.populateBlockDetails(crashreportcategory, blockPos, blockState);
+            CrashReportCategory.populateBlockDetails(crashreportcategory,blockAndTintGetter, blockPos, blockState);
             crashreportcategory.setDetail("Using AO", flag);
             crashreportcategory.setDetail("Overridden by ", Naturot.MOD_ID);
             throw new ReportedException(crashreport);
@@ -148,36 +147,36 @@ public abstract class FallingBlockRendererMixin extends EntityRenderer<FallingBl
 
     @Unique
     private void naturot$renderBlock(
-            BlockModelRenderer modelRenderer,
-            IBlockDisplayReader blockDisplayReader,
-            IBakedModel bakedModel,
+            ModelBlockRenderer modelRenderer,
+            BlockAndTintGetter blockAndTintGetter,
+            BakedModel bakedModel,
             BlockState blockState,
             BlockPos blockPos,
             Quaternion rotation,
-            MatrixStack matrixStack,
-            IVertexBuilder vertexBuilder,
+            PoseStack poseStack,
+            VertexConsumer vertexConsumer,
             Random random,
             long blockSeed,
             int combinedOverlayIn,
             IModelData modelData,
             CachedShade cachedShade
     ){
-        Direction[] directions=Direction.values();
+        var directions=Direction.values();
         for (int i=0;i<=directions.length;i++){
-            Direction direction= i<directions.length ? directions[i]: null;
+            var direction= i<directions.length ? directions[i]: null;
             random.setSeed(blockSeed);
             List<BakedQuad> bakedQuads = bakedModel.getQuads(blockState, direction, random, modelData);
             if (bakedQuads.isEmpty())continue;
 
             this.naturot$renderBlockFace(
                     modelRenderer,
-                    blockDisplayReader,
+                    blockAndTintGetter,
                     blockState,
                     blockPos,
                     rotation,
                     combinedOverlayIn,
-                    matrixStack,
-                    vertexBuilder,
+                    poseStack,
+                    vertexConsumer,
                     bakedQuads,
                     cachedShade
             );
@@ -186,14 +185,14 @@ public abstract class FallingBlockRendererMixin extends EntityRenderer<FallingBl
 
     @Unique
     private void naturot$renderBlockFace(
-            BlockModelRenderer modelRenderer,
-            IBlockDisplayReader blockDisplayReader,
+            ModelBlockRenderer modelRenderer,
+            BlockAndTintGetter blockAndTintGetter,
             BlockState blockState,
             BlockPos blockPos,
             Quaternion rotation,
             int combinedOverlayIn,
-            MatrixStack matrixStack,
-            IVertexBuilder vertexBuilder,
+            PoseStack poseStack,
+            VertexConsumer vertexConsumer,
             List<BakedQuad> bakedQuads,
             CachedShade cachedShade
     ) {
@@ -202,8 +201,8 @@ public abstract class FallingBlockRendererMixin extends EntityRenderer<FallingBl
             Direction originalDirection = bakedQuad.getDirection();
             Direction actualDirection=originalDirection;
             if (originalDirection != null) {
-                Vector3i originalNormal = originalDirection.getNormal();
-                Vector3f rotatedNormal= VecUtils.rotate(VecUtils.toVector3f(originalNormal), rotation);
+                var originalNormal = originalDirection.getNormal();
+                var rotatedNormal= VecUtils.rotate(VecUtils.toVector3f(originalNormal), rotation);
                 actualDirection=Direction.getNearest(rotatedNormal.x(),rotatedNormal.y(),rotatedNormal.z());
                 shadeFactor = cachedShade.getShade(rotatedNormal, bakedQuad.isShade());
             }else {
@@ -211,16 +210,16 @@ public abstract class FallingBlockRendererMixin extends EntityRenderer<FallingBl
             }
 
             BitSet output = new BitSet(2);
-            modelRenderer.calculateShape(blockDisplayReader, blockState, blockPos, bakedQuad.getVertices(), actualDirection, (float[]) null, output);
+            modelRenderer.calculateShape(blockAndTintGetter, blockState, blockPos, bakedQuad.getVertices(), actualDirection, (float[]) null, output);
             BlockPos lightnessBlockPos = output.get(0) ? blockPos.relative(actualDirection) : blockPos;
-            int lightColor = WorldRenderer.getLightColor(blockDisplayReader, blockState, lightnessBlockPos);
+            int lightColor = LevelRenderer.getLightColor(blockAndTintGetter, blockState, lightnessBlockPos);
 
             modelRenderer.putQuadData(
-                    blockDisplayReader,
+                    blockAndTintGetter,
                     blockState,
                     blockPos,
-                    vertexBuilder,
-                    matrixStack.last(),
+                    vertexConsumer,
+                    poseStack.last(),
                     bakedQuad,
                     shadeFactor, shadeFactor, shadeFactor, shadeFactor,
                     lightColor, lightColor, lightColor, lightColor,

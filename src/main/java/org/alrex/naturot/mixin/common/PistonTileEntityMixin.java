@@ -1,52 +1,74 @@
 package org.alrex.naturot.mixin.common;
 
-import net.minecraft.block.material.PushReaction;
-import net.minecraft.entity.Entity;
-import net.minecraft.tileentity.ITickableTileEntity;
-import net.minecraft.tileentity.PistonTileEntity;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.tileentity.TileEntityType;
-import net.minecraft.util.Direction;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.vector.Vector3d;
-import net.minecraft.util.math.vector.Vector3f;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.piston.PistonMovingBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.phys.Vec3;
 import org.alrex.naturot.NaturotUtils;
 import org.alrex.naturot.common.rotation.IEulerRotatable;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(PistonTileEntity.class)
-public abstract class PistonTileEntityMixin extends TileEntity implements ITickableTileEntity {
-    @Shadow public abstract Direction getMovementDirection();
+import javax.annotation.Nullable;
 
-    public PistonTileEntityMixin(TileEntityType<?> p_i48289_1_) {
-        super(p_i48289_1_);
+@Mixin(PistonMovingBlockEntity.class)
+public abstract class PistonTileEntityMixin extends BlockEntity{
+    public PistonTileEntityMixin(BlockEntityType<?> p_155228_, BlockPos p_155229_, BlockState p_155230_) {
+        super(p_155228_, p_155229_, p_155230_);
     }
 
-    @Redirect(method = "moveCollidedEntities",at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;getPistonPushReaction()Lnet/minecraft/block/material/PushReaction;"))
-    public PushReaction onPistonPushReaction(Entity instance){
-        PushReaction reaction=instance.getPistonPushReaction();
-        if (reaction==PushReaction.IGNORE)return reaction;
+    @Unique
+    @Nullable
+    private static PistonMovingBlockEntity naturot$currentInstance=null;
 
-        if (instance instanceof IEulerRotatable){
-            BlockPos pos=getBlockPos();
-            Vector3d entityCenter=instance.getBoundingBox().getCenter();
-            Direction direction=getMovementDirection();
-            Vector3d directionVec=new Vector3d(direction.getStepX(),direction.getStepY(),direction.getStepZ()).normalize();
-            Vector3d pushPos=new Vector3d(pos.getX()+0.5,pos.getY()+0.5,pos.getZ()+0.5);
-            Vector3d entityDistanceVec=entityCenter.subtract(pushPos);
-            if (directionVec != Vector3d.ZERO && entityDistanceVec != Vector3d.ZERO){
-                Vector3d rotationVec=directionVec.cross(entityDistanceVec);
-                Vector3d rotationAxis=rotationVec.normalize();
-                if (rotationAxis !=Vector3d.ZERO){
+    @Inject(method = "moveCollidedEntities",at=@At("HEAD"))
+    private static void onMoveCollidedEntitiesHead(Level level, BlockPos blockPos, float p_155913_, PistonMovingBlockEntity thisEntity, CallbackInfo ci){
+        naturot$currentInstance=thisEntity;
+    }
+    @Inject(method = "moveCollidedEntities",at=@At("RETURN"))
+    private static void onMoveCollidedEntitiesReturn(Level level, BlockPos blockPos, float p_155913_, PistonMovingBlockEntity thisEntity, CallbackInfo ci){
+        naturot$currentInstance=null;
+    }
+
+    @Redirect(method = "moveCollidedEntities",at= @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getPistonPushReaction()Lnet/minecraft/world/level/material/PushReaction;"))
+    private static PushReaction onGetPistonReaction(Entity instance){
+        var reaction=instance.getPistonPushReaction();
+        if (reaction == PushReaction.IGNORE)return reaction;
+        var currentInstance=naturot$currentInstance;
+        if (currentInstance != null){
+            naturot$rotateEntity(currentInstance,instance);
+        }
+
+        return reaction;
+    }
+
+    @Unique
+    private static void naturot$rotateEntity(PistonMovingBlockEntity instance,Entity target){
+        if (target instanceof IEulerRotatable){
+            BlockPos pos=instance.getBlockPos();
+            var entityCenter=target.getBoundingBox().getCenter();
+            Direction direction=instance.getMovementDirection();
+            var directionVec=new Vec3(direction.getStepX(),direction.getStepY(),direction.getStepZ()).normalize();
+            var pushPos=new Vec3(pos.getX()+0.5,pos.getY()+0.5,pos.getZ()+0.5);
+            var entityDistanceVec=entityCenter.subtract(pushPos);
+            if (directionVec != Vec3.ZERO && entityDistanceVec != Vec3.ZERO){
+                var rotationVec=directionVec.cross(entityDistanceVec);
+                var rotationAxis=rotationVec.normalize();
+                if (rotationAxis !=Vec3.ZERO){
                     double angularVelocity= Math.min(entityDistanceVec.length(),1)*Math.PI/6.;
-                    NaturotUtils.setRotation(instance,rotationAxis,(float) angularVelocity);
+                    NaturotUtils.setRotation(target,rotationAxis,(float) angularVelocity);
                 }
             }
         }
-        return reaction;
     }
 }
