@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "org.alrex.naturot.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "refmap": "naturot.refmap.json",
+  "mixins": [
+    "common.EntityMixin",
+    "common.ExplosionMixin",
+    "common.FallingBlockEntityMixin",
+    "common.PistonTileEntityMixin",
+    "common.TNTEntityMixin"
+  ],
+  "client": [
+    "client.FallingBlockRendererMixin",
+    "client.TNTRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}
