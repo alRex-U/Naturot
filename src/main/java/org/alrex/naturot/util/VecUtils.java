@@ -38,7 +38,7 @@ public class VecUtils {
     }
 
     public static Vector3f getRandomUnit(Random random){
-        Vector3f vec=new Vector3f(random.nextFloat()-0.5f,random.nextFloat()-0.5f,random.nextFloat()-0.5f);
-        return vec.normalize() ? vec : Vector3f.XP.copy();
+        Vector3d vec=new Vector3d(random.nextFloat()-0.5f,random.nextFloat()-0.5f,random.nextFloat()-0.5f).normalize();
+        return vec != Vector3d.ZERO ? new Vector3f(vec) : Vector3f.XP.copy();
     }
 }

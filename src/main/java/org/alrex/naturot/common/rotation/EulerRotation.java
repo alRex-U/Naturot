@@ -8,13 +8,30 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.vector.Quaternion;
 import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.util.math.vector.Vector3f;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+import org.alrex.naturot.NaturotConfig;
 import org.alrex.naturot.util.MathUtils;
 import org.alrex.naturot.util.VecUtils;
 
 import javax.annotation.Nullable;
+import java.util.Random;
 
 public class EulerRotation{
     // must be used to rotate along X -> Y -> Z axis
+
+    public static EulerRotation withNoRotation(){
+        return new EulerRotation(Vector3f.XP.copy());
+    }
+    public static EulerRotation withRandomSlowRotation(Random rand){
+        EulerRotation rotation=new EulerRotation(VecUtils.getRandomUnit(rand));
+        rotation.setAngularVelocity((float) (rand.nextDouble() * NaturotConfig.Server.DEFAULT_ROTATION_VELOCITY.get()));
+        return rotation;
+    }
+
+    private EulerRotation(Vector3f rotationAxis){
+        this.rotationAxis=rotationAxis;
+    }
 
     private float xRot;
     private float xRotO;
@@ -22,9 +39,8 @@ public class EulerRotation{
     private float yRotO;
     private float zRot;
     private float zRotO;
-    private Vector3f rotationAxis=Vector3f.XP;
+    private Vector3f rotationAxis;
     private float angularVelocity;
-    private boolean rotating = false;
     @Nullable
     private Direction collidedPlaneDirection=null;
 
@@ -40,6 +56,7 @@ public class EulerRotation{
         return (float) MathUtils.rotLerp(partialTick,zRotO,zRot);
     }
 
+    @OnlyIn(Dist.CLIENT)
     public Quaternion getRotation(){
         Quaternion rotation=
                 Vector3f.ZP.rotation(zRot);
@@ -49,6 +66,7 @@ public class EulerRotation{
                 Vector3f.XP.rotation(xRot));
         return rotation;
     }
+    @OnlyIn(Dist.CLIENT)
     public Quaternion getRotation(float partialTick){
         Quaternion rotation=
                 Vector3f.ZP.rotation(getZRot(partialTick));
@@ -59,11 +77,31 @@ public class EulerRotation{
         return rotation;
     }
 
+    @OnlyIn(Dist.CLIENT)
+    public void setRotation(Vector3f rotationAxis,float angularVelocity){
+        setAngularVelocity(angularVelocity);
+        setRotationAxis(rotationAxis);
+    }
+    public void setRotation(Vector3d rotationAxis,float angularVelocity){
+        setAngularVelocity(angularVelocity);
+        setRotationAxis(rotationAxis);
+    }
+
+    @OnlyIn(Dist.CLIENT)
     public void setRotationAxis(Vector3f rotationAxis) {
         this.rotationAxis = rotationAxis.copy();
         if (!this.rotationAxis.normalize()){
             this.rotationAxis=Vector3f.XP.copy();
             angularVelocity=0;
+        }
+    }
+    public void setRotationAxis(Vector3d rotationAxis) {
+        rotationAxis = rotationAxis.normalize();
+        if (rotationAxis==Vector3d.ZERO){
+            this.rotationAxis=Vector3f.XP.copy();
+            angularVelocity=0;
+        }else {
+            this.rotationAxis=new Vector3f(rotationAxis);
         }
     }
 
@@ -72,16 +110,11 @@ public class EulerRotation{
     }
 
     public void setAngularVelocity(float angularVelocity) {
-        rotating =true;
         this.angularVelocity = angularVelocity;
     }
 
     public float getAngularVelocity() {
         return angularVelocity;
-    }
-
-    public boolean isRotating() {
-        return rotating;
     }
 
     private void tick(){
@@ -116,6 +149,7 @@ public class EulerRotation{
         this.collidedPlaneDirection=collidedPlaneDirection;
     }
 
+    @OnlyIn(Dist.CLIENT)
     private void rotateToFollowFlatPlane(Direction planeDirection){
         Quaternion currentRotation=getRotation();
         double cos=Double.NEGATIVE_INFINITY;
@@ -203,7 +237,7 @@ public class EulerRotation{
         if (nbt.contains("yRot"))yRot=yRotO=nbt.getFloat("yRot");
         if (nbt.contains("zRot"))zRot=zRotO=nbt.getFloat("zRot");
         if (nbt.contains("rAxisX") && nbt.contains("rAxisY") && nbt.contains("rAxisZ")){
-            setRotationAxis(new Vector3f(
+            setRotationAxis(new Vector3d(
                     nbt.getFloat("rAxisX"),
                     nbt.getFloat("rAxisY"),
                     nbt.getFloat("rAxisZ")

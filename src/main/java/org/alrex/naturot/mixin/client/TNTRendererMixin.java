@@ -27,6 +27,7 @@ public abstract class TNTRendererMixin extends EntityRenderer<TNTEntity> {
     public void onRender(TNTEntity entity, float p_225623_2_, float partialTick, MatrixStack matrixStack, IRenderTypeBuffer renderTypeBuffer, int packedLight, CallbackInfo ci){
         if (!(entity instanceof IEulerRotatable))return;
         EulerRotation rotation=((IEulerRotatable) entity).getRotation();
+        if (rotation == null)return;
 
         matrixStack.pushPose();
         matrixStack.translate(0.0, 0.5, 0.0);

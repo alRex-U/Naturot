@@ -1,6 +1,8 @@
 package org.alrex.naturot.common.network;
 
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.fml.network.NetworkRegistry;
 import net.minecraftforge.fml.network.PacketDistributor;
 import net.minecraftforge.fml.network.simple.SimpleChannel;
@@ -30,8 +32,14 @@ public class NaturotNetworkManager {
         }
     }
 
-    public static void registerPackets(){
+    @OnlyIn(Dist.CLIENT)
+    public static void registerPacketsInClient(){
         int id=0;
         INSTANCE.registerMessage(id++, MsgChangeRotation.class,MsgChangeRotation::write,MsgChangeRotation::read,MsgChangeRotation::handle);
+    }
+    @OnlyIn(Dist.DEDICATED_SERVER)
+    public static void registerPacketsInDedicatedServer(){
+        int id=0;
+        INSTANCE.registerMessage(id++, MsgChangeRotation.class,MsgChangeRotation::write,MsgChangeRotation::read,null);
     }
 }

@@ -21,41 +21,47 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class EntityMixin extends CapabilityProvider<Entity> implements INameable, ICommandSource, IForgeEntity {
     @Shadow protected boolean onGround;
 
-    @Shadow public boolean verticalCollision;
-
     @Shadow public abstract Vector3d getDeltaMovement();
 
     @Shadow public abstract void move(MoverType p_213315_1_, Vector3d p_213315_2_);
 
     @Shadow public boolean horizontalCollision;
 
+    @Shadow public boolean verticalCollision;
+
     protected EntityMixin(Class<Entity> baseClass) {
         super(baseClass);
     }
 
     @Unique
-    private boolean naturot$oldOnGround =false;
+    private boolean naturot$oldVerticalCollision =false;
     @Unique
     private boolean naturot$oldHorizontalCollision =false;
     @Inject(method = "move",at= @At(value = "HEAD"))
     public void onMoveHead(MoverType moverType, Vector3d movement, CallbackInfo ci){
-        naturot$oldOnGround = onGround;
+        naturot$oldVerticalCollision = verticalCollision;
         naturot$oldHorizontalCollision = horizontalCollision;
     }
     @Inject(method = "move",at= @At(value = "RETURN"))
     public void onMoveReturn(MoverType moverType, Vector3d movement, CallbackInfo ci){
         if (!(this instanceof IEulerRotatable)) return;
-        if (!naturot$oldOnGround && onGround) {
+        if (!naturot$oldVerticalCollision && verticalCollision) {
             EulerRotation rotation = ((IEulerRotatable) this).getRotation();
-            rotation.collidesPlane(Direction.DOWN);
+            if (rotation!=null) {
+                rotation.collidesPlane(onGround ? Direction.DOWN: Direction.UP);
+            }
         }else if (!naturot$oldHorizontalCollision && horizontalCollision){
             Vector3d deltaMovement=getDeltaMovement();
             if (Math.abs(movement.x())>1e-4 && Math.abs(deltaMovement.x())<=1e-4){
                 EulerRotation rotation = ((IEulerRotatable) this).getRotation();
-                rotation.collidesPlane(movement.x() >0 ?Direction.EAST : Direction.WEST);
+                if (rotation!=null) {
+                    rotation.collidesPlane(movement.x() > 0 ? Direction.EAST : Direction.WEST);
+                }
             }else if (Math.abs(movement.z())>1e-4 && Math.abs(deltaMovement.z())<=1e-4){
                 EulerRotation rotation = ((IEulerRotatable) this).getRotation();
-                rotation.collidesPlane(movement.z() > 0? Direction.SOUTH:Direction.NORTH);
+                if (rotation!=null) {
+                    rotation.collidesPlane(movement.z() > 0 ? Direction.SOUTH : Direction.NORTH);
+                }
             }
         }
     }

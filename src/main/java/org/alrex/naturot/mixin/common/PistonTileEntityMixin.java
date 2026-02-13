@@ -43,7 +43,7 @@ public abstract class PistonTileEntityMixin extends TileEntity implements ITicka
                 Vector3d rotationAxis=rotationVec.normalize();
                 if (rotationAxis !=Vector3d.ZERO){
                     double angularVelocity= Math.min(entityDistanceVec.length(),1)*Math.PI/6.;
-                    NaturotUtils.setRotation(instance,new Vector3f(rotationAxis),(float) angularVelocity);
+                    NaturotUtils.setRotation(instance,rotationAxis,(float) angularVelocity);
                 }
             }
         }

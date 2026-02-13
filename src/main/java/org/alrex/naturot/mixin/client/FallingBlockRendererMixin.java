@@ -51,8 +51,9 @@ public abstract class FallingBlockRendererMixin extends EntityRenderer<FallingBl
     @Inject(method = "render(Lnet/minecraft/entity/item/FallingBlockEntity;FFLcom/mojang/blaze3d/matrix/MatrixStack;Lnet/minecraft/client/renderer/IRenderTypeBuffer;I)V",at=@At("HEAD"),cancellable = true)
     public void onRender(FallingBlockEntity entity, float p_225623_2_, float partialTick, MatrixStack matrixStack, IRenderTypeBuffer renderTypeBuffer, int packedLight, CallbackInfo ci) {
         if (!(entity instanceof IEulerRotatable))return;
-
         EulerRotation eulerRotation=((IEulerRotatable)entity).getRotation();
+        if (eulerRotation == null)return;
+
         BlockState blockstate = entity.getBlockState();
         if (blockstate.getRenderShape() == BlockRenderType.MODEL) {
             World world = entity.getLevel();
