@@ -1,7 +1,7 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "package": "org.alrex.naturot.mixin",
+  "package": "com.alrex.naturot.mixin",
   "compatibilityLevel": "JAVA_8",
   "refmap": "naturot.refmap.json",
   "mixins": [

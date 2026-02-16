@@ -1,0 +1,92 @@
+package com.alrex.naturot.common.network.packet;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.math.vector.Vector3d;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.fml.network.NetworkEvent;
+import com.alrex.naturot.common.rotation.EulerRotation;
+import com.alrex.naturot.common.rotation.IEulerRotatable;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.function.Supplier;
+
+public class MsgChangeRotation{
+    public MsgChangeRotation(Collection<Entry> entries) {
+        this.entries=entries;
+    }
+    private final Collection<Entry> entries;
+
+    public static MsgChangeRotation read(PacketBuffer buf) {
+        int count=buf.readInt();
+        ArrayList<Entry> list=new ArrayList<>(count);
+        for(int i=0;i<count;i++){
+            list.add(Entry.read(buf));
+        }
+        return new MsgChangeRotation(list);
+    }
+
+    public void write(PacketBuffer buf) {
+        buf.writeInt(this.entries.size());
+        for(Entry entry: this.entries){
+            entry.write(buf);
+        }
+    }
+
+    @OnlyIn(Dist.CLIENT)
+    public void handle(Supplier<NetworkEvent.Context> contextSupplier){
+        contextSupplier.get().enqueueWork(()->{
+            for(Entry entry:this.entries){
+                PlayerEntity player=Minecraft.getInstance().player;
+                if (player == null)return;
+                Entity entity=player.level.getEntity(entry.entityID);
+                if (!(entity instanceof IEulerRotatable))continue;
+                EulerRotation rotation=((IEulerRotatable) entity).getRotation();
+                if (rotation != null){
+                    rotation.setRotation(entry.rotationAxis, entry.angularVelocity);
+                }
+            }
+        });
+        contextSupplier.get().setPacketHandled(true);
+    }
+
+    public static class Entry{
+        private final int entityID;
+        private final Vector3d rotationAxis;
+        private final float angularVelocity;
+        public Entry(int entityID, Vector3d rotationAxis, float angularVelocity){
+            this.entityID=entityID;
+            this.rotationAxis=rotationAxis;
+            this.angularVelocity=angularVelocity;
+        }
+
+        public Entry(Entity entity, Vector3d rotationAxis, float angularVelocity){
+            this.entityID=entity.getId();
+            this.rotationAxis=rotationAxis;
+            this.angularVelocity=angularVelocity;
+        }
+
+        private static Entry read(PacketBuffer buffer){
+            return new Entry(
+                    buffer.readInt(),
+                    new Vector3d(buffer.readFloat(),buffer.readFloat(),buffer.readFloat()),
+                    buffer.readFloat()
+            );
+        }
+        private void write(PacketBuffer buf) {
+            buf.writeInt(this.entityID);
+            buf.writeFloat((float) this.rotationAxis.x());
+            buf.writeFloat((float) this.rotationAxis.y());
+            buf.writeFloat((float) this.rotationAxis.z());
+            buf.writeFloat(this.angularVelocity);
+        }
+
+        public int getEntityID() {
+            return entityID;
+        }
+    }
+}
