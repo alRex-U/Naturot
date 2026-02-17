@@ -13,7 +13,7 @@ public class NaturotUtils {
             if (rotation != null){
                 rotation.setRotation(rotationAxis,angularVelocity);
             }
-            if (!entity.level.isClientSide()){
+            if (!entity.level().isClientSide()){
                 NaturotNetworkManager.postChangeRotation(new MsgChangeRotation.Entry(entity,rotationAxis,angularVelocity));
             }
         }

@@ -42,7 +42,7 @@ public class MsgChangeRotation{
             for(Entry entry:this.entries){
                 var player=Minecraft.getInstance().player;
                 if (player == null)return;
-                Entity entity=player.level.getEntity(entry.entityID);
+                Entity entity=player.level().getEntity(entry.entityID);
                 if (!(entity instanceof IEulerRotatable rotatable))continue;
                 EulerRotation rotation=rotatable.getRotation();
                 if (rotation != null){

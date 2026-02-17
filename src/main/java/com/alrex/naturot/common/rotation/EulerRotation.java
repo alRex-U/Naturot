@@ -15,11 +15,9 @@ import com.alrex.naturot.util.MathUtils;
 import com.alrex.naturot.util.VecUtils;
 import org.joml.AxisAngle4f;
 import org.joml.Quaternionf;
-import org.joml.Quaternionfc;
 import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
-import java.util.Random;
 
 public class EulerRotation{
     // must be used to rotate along X -> Y -> Z axis
@@ -136,11 +134,11 @@ public class EulerRotation{
     }
 
     public void tick(Entity entity) {
-        if (!entity.level.isClientSide())return;
+        if (!entity.level().isClientSide())return;
         float friction;
-        if (entity.isOnGround()){
+        if (entity.onGround()){
             BlockPos pos= entity.getBlockPosBelowThatAffectsMyMovement();
-            friction = entity.level.getBlockState(pos).getFriction(entity.level, pos, entity);
+            friction = entity.level().getBlockState(pos).getFriction(entity.level(), pos, entity);
         }else if (entity.isInWater()) {
             friction=0.9f;
         } else if (entity.isInLava()){

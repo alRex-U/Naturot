@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.level.BlockAndTintGetter;
@@ -62,12 +63,16 @@ public abstract class FallingBlockRendererMixin extends EntityRenderer<FallingBl
 
         var blockstate = entity.getBlockState();
         if (blockstate.getRenderShape() == RenderShape.MODEL) {
-            var world = entity.getLevel();
+            var world = entity.level();
             if (blockstate != world.getBlockState(entity.blockPosition())
                     && blockstate.getRenderShape() != RenderShape.INVISIBLE
             ) {
                 poseStack.pushPose();
-                var blockpos = new BlockPos(entity.getX(), entity.getBoundingBox().maxY, entity.getZ());
+                var blockpos = new BlockPos(
+                        Mth.floor(entity.getX()),
+                        Mth.floor(entity.getBoundingBox().maxY),
+                        Mth.floor(entity.getZ())
+                );
                 var rotation=eulerRotation.getRotation(partialTick);
 
                 poseStack.translate(0,0.5,0);
