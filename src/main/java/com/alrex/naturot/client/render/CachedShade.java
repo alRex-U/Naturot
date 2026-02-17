@@ -1,10 +1,10 @@
 package com.alrex.naturot.client.render;
 
-import com.mojang.math.Vector3f;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.world.level.BlockAndTintGetter;
 import com.alrex.naturot.util.VecUtils;
+import org.joml.Vector3f;
 
 public class CachedShade {
     private static final Vector3f[] NORMAL_VEC;

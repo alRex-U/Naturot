@@ -1,7 +1,6 @@
 package com.alrex.naturot.common.rotation;
 
-import com.mojang.math.Quaternion;
-import com.mojang.math.Vector3f;
+import com.mojang.math.Axis;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -14,6 +13,10 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import com.alrex.naturot.NaturotConfig;
 import com.alrex.naturot.util.MathUtils;
 import com.alrex.naturot.util.VecUtils;
+import org.joml.AxisAngle4f;
+import org.joml.Quaternionf;
+import org.joml.Quaternionfc;
+import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 import java.util.Random;
@@ -22,16 +25,16 @@ public class EulerRotation{
     // must be used to rotate along X -> Y -> Z axis
 
     public static EulerRotation withNoRotation(){
-        return new EulerRotation(Vector3f.XP.copy());
+        return new EulerRotation(new AxisAngle4f(0, 1,0,0));
     }
     public static EulerRotation withRandomSlowRotation(RandomSource rand){
-        EulerRotation rotation=new EulerRotation(VecUtils.getRandomUnit(rand));
-        rotation.setAngularVelocity((float) (rand.nextDouble() * NaturotConfig.Server.DEFAULT_ROTATION_VELOCITY.get()));
-        return rotation;
+        float angularVelocity=(float) (rand.nextDouble() * NaturotConfig.Server.DEFAULT_ROTATION_VELOCITY.get());
+        Vector3f axis=VecUtils.getRandomUnit(rand);
+        return new EulerRotation(new AxisAngle4f(angularVelocity,axis));
     }
 
-    private EulerRotation(Vector3f rotationAxis){
-        this.rotationAxis=rotationAxis;
+    private EulerRotation(AxisAngle4f initialRotation){
+        this.rotation=initialRotation;
     }
 
     private float xRot;
@@ -40,8 +43,7 @@ public class EulerRotation{
     private float yRotO;
     private float zRot;
     private float zRotO;
-    private Vector3f rotationAxis;
-    private float angularVelocity;
+    private AxisAngle4f rotation;
     @Nullable
     private Direction collidedPlaneDirection=null;
 
@@ -58,23 +60,23 @@ public class EulerRotation{
     }
 
     @OnlyIn(Dist.CLIENT)
-    public Quaternion getRotation(){
-        Quaternion rotation=
-                Vector3f.ZP.rotation(zRot);
+    public Quaternionf getRotation(){
+        Quaternionf rotation=
+                Axis.ZP.rotation(zRot);
         rotation.mul(
-                Vector3f.YP.rotation(yRot));
+                Axis.YP.rotation(yRot));
         rotation.mul(
-                Vector3f.XP.rotation(xRot));
+                Axis.XP.rotation(xRot));
         return rotation;
     }
     @OnlyIn(Dist.CLIENT)
-    public Quaternion getRotation(float partialTick){
-        Quaternion rotation=
-                Vector3f.ZP.rotation(getZRot(partialTick));
+    public Quaternionf getRotation(float partialTick){
+        Quaternionf rotation=
+                Axis.ZP.rotation(getZRot(partialTick));
         rotation.mul(
-                Vector3f.YP.rotation(getYRot(partialTick)));
+                Axis.YP.rotation(getYRot(partialTick)));
         rotation.mul(
-                Vector3f.XP.rotation(getXRot(partialTick)));
+                Axis.XP.rotation(getXRot(partialTick)));
         return rotation;
     }
 
@@ -90,32 +92,36 @@ public class EulerRotation{
 
     @OnlyIn(Dist.CLIENT)
     public void setRotationAxis(Vector3f rotationAxis) {
-        this.rotationAxis = rotationAxis.copy();
-        if (!this.rotationAxis.normalize()){
-            this.rotationAxis=Vector3f.XP.copy();
-            angularVelocity=0;
+        rotationAxis = new Vector3f(rotationAxis);
+        if (VecUtils.normalize(rotationAxis)){
+            rotation.x=rotationAxis.x;
+            rotation.y=rotationAxis.y;
+            rotation.z=rotationAxis.z;
+        }else {
+            rotation.angle=0;
         }
     }
     public void setRotationAxis(Vec3 rotationAxis) {
         rotationAxis = rotationAxis.normalize();
-        if (rotationAxis==Vec3.ZERO){
-            this.rotationAxis=Vector3f.XP.copy();
-            angularVelocity=0;
+        if (rotationAxis!=Vec3.ZERO){
+            rotation.x=(float) rotationAxis.x;
+            rotation.y=(float) rotationAxis.y;
+            rotation.z=(float) rotationAxis.z;
         }else {
-            this.rotationAxis=new Vector3f(rotationAxis);
+            rotation.angle=0;
         }
     }
 
     public Vector3f getRotationAxis() {
-        return rotationAxis.copy();
+        return new Vector3f(rotation.x,rotation.y,rotation.z);
     }
 
     public void setAngularVelocity(float angularVelocity) {
-        this.angularVelocity = angularVelocity;
+        rotation.angle=angularVelocity;
     }
 
     public float getAngularVelocity() {
-        return angularVelocity;
+        return rotation.angle;
     }
 
     private void tick(){
@@ -142,7 +148,7 @@ public class EulerRotation{
         }else{
             friction=0.995f;
         }
-        angularVelocity*=friction;
+        setAngularVelocity(getAngularVelocity()*friction);
         tick();
     }
 
@@ -152,7 +158,7 @@ public class EulerRotation{
 
     @OnlyIn(Dist.CLIENT)
     private void rotateToFollowFlatPlane(Direction planeDirection){
-        Quaternion currentRotation=getRotation();
+        var currentRotation=getRotation();
         double cos=Double.NEGATIVE_INFINITY;
         Vec3 planeDirectionVec= VecUtils.toVector3d(planeDirection.getNormal());
 
@@ -174,47 +180,46 @@ public class EulerRotation{
         if (rotationVec == Vec3.ZERO)return;
         double rotationAngle=Math.asin(rotationVec.length());
 
-        Quaternion rotation=new Vector3f(rotationAxis).rotation((float) rotationAngle);
+        var rotation=new AxisAngle4f((float) rotationAngle,rotationAxis.toVector3f());
 
         //Rotate this to follow the plane
         applyRotation(rotation);
 
-        Vector3f rotatedRotationAxis= VecUtils.rotate(this.rotationAxis,rotation);
+        Vector3f rotatedRotationAxis= VecUtils.rotate(getRotationAxis(),rotation);
 
         rotatedRotationAxis.mul(Math.abs(planeDirection.getStepX()),Math.abs(planeDirection.getStepY()),Math.abs(planeDirection.getStepZ()));
         double rotationDampingFactor=new Vec3(rotatedRotationAxis).length();
-        if (rotatedRotationAxis.normalize()) {
-            this.rotationAxis = rotatedRotationAxis;
-            setAngularVelocity((float) (getAngularVelocity() * rotationDampingFactor));
-        }else {
-            setAngularVelocity(0);
-        }
+        setAngularVelocity((float) (getAngularVelocity() * rotationDampingFactor));
+        setRotationAxis(rotationAxis);
     }
 
     private void updateAngle(){
-        applyRotation(rotationAxis.rotation(angularVelocity));
+        applyRotation(rotation);
     }
 
-    private void applyRotation(Quaternion rotation){
-        Quaternion q=rotation;
-        q.mul(getRotation());
+    private void applyRotation(AxisAngle4f rotation){
+        applyRotation(new Quaternionf(rotation));
+    }
+    private void applyRotation(Quaternionf rotation){
+        Quaternionf q=new Quaternionf();
+        rotation.mul(getRotation(),q);
 
-        yRot= (float) Math.asin(2*(-q.i()*q.k()+q.j()*q.r()));
+        yRot= (float) Math.asin(2*(-q.x()*q.z()+q.y()*q.w()));
         double cosY=Math.cos(yRot);
         if (Math.abs(cosY)>1e-4){
             xRot=(float) Math.atan2(
-                    q.j()* q.k()+ q.i()* q.r(),
-                    q.r()* q.r()+ q.k()* q.k()-0.5
+                    q.y()* q.z()+ q.x()* q.w(),
+                    q.w()* q.w()+ q.z()* q.z()-0.5
             );
             zRot=(float) Math.atan2(
-                    q.i()* q.j()+ q.k()* q.r(),
-                    q.r()* q.r()+ q.i()* q.i()-0.5
+                    q.x()* q.y()+ q.z()* q.w(),
+                    q.w()* q.w()+ q.x()* q.x()-0.5
             );
         }else {
             xRot=0;
             zRot=(float) Math.atan2(
-                    -q.i()* q.j()+ q.k()* q.r(),
-                    q.r()* q.r()+ q.j()* q.j()-0.5
+                    -q.x()* q.y()+ q.z()* q.w(),
+                    q.w()* q.w()+ q.y()* q.y()-0.5
             );
         }
     }
@@ -224,10 +229,10 @@ public class EulerRotation{
         tag.putFloat("xRot",xRot);
         tag.putFloat("yRot",yRot);
         tag.putFloat("zRot",zRot);
-        tag.putFloat("rAxisX",rotationAxis.x());
-        tag.putFloat("rAxisY",rotationAxis.y());
-        tag.putFloat("rAxisZ",rotationAxis.z());
-        tag.putFloat("rSpeed",angularVelocity);
+        tag.putFloat("rAxisX",rotation.x);
+        tag.putFloat("rAxisY",rotation.y);
+        tag.putFloat("rAxisZ",rotation.z);
+        tag.putFloat("rSpeed",rotation.angle);
         return tag;
     }
     public void load(Tag tag){

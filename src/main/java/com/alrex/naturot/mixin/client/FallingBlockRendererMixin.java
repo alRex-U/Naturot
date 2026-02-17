@@ -2,7 +2,6 @@ package com.alrex.naturot.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Quaternion;
 import net.minecraft.CrashReport;
 import net.minecraft.CrashReportCategory;
 import net.minecraft.ReportedException;
@@ -30,6 +29,7 @@ import com.alrex.naturot.common.rotation.EulerRotation;
 import com.alrex.naturot.common.rotation.IEulerRotatable;
 import com.alrex.naturot.util.VecUtils;
 import net.minecraftforge.client.model.data.ModelData;
+import org.joml.Quaternionf;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -110,7 +110,7 @@ public abstract class FallingBlockRendererMixin extends EntityRenderer<FallingBl
             BakedModel bakedModel,
             BlockState blockState,
             BlockPos blockPos,
-            Quaternion rotation,
+            Quaternionf rotation,
             PoseStack poseStack,
             VertexConsumer vertexConsumer,
             RandomSource random,
@@ -157,7 +157,7 @@ public abstract class FallingBlockRendererMixin extends EntityRenderer<FallingBl
             BakedModel bakedModel,
             BlockState blockState,
             BlockPos blockPos,
-            Quaternion rotation,
+            Quaternionf rotation,
             PoseStack poseStack,
             VertexConsumer vertexConsumer,
             RandomSource random,
@@ -195,7 +195,7 @@ public abstract class FallingBlockRendererMixin extends EntityRenderer<FallingBl
             BlockAndTintGetter blockAndTintGetter,
             BlockState blockState,
             BlockPos blockPos,
-            Quaternion rotation,
+            Quaternionf rotation,
             int combinedOverlayIn,
             PoseStack poseStack,
             VertexConsumer vertexConsumer,

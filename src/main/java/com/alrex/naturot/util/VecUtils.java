@@ -1,11 +1,14 @@
 package com.alrex.naturot.util;
 
 
-import com.mojang.math.Quaternion;
-import com.mojang.math.Vector3f;
+import net.minecraft.client.renderer.entity.SnowGolemRenderer;
 import net.minecraft.core.Vec3i;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
+import org.joml.AxisAngle4f;
+import org.joml.Quaternionf;
+import org.joml.Quaternionfc;
+import org.joml.Vector3f;
 
 import java.util.Random;
 
@@ -18,29 +21,44 @@ public class VecUtils {
         return new Vec3(vec.getX(),vec.getY(), vec.getZ());
     }
 
-    public static Vector3f rotate(Vector3f vec, Quaternion rotation){
-        Quaternion result=new Quaternion(rotation);
-        Quaternion conj=new Quaternion(rotation);
-        {
-            conj.conj();
-        }
-        result.mul(new Quaternion(vec.x(), vec.y(), vec.z(),0));
-        result.mul(conj);
-        return new Vector3f(result.i(),result.j(),result.k());
+
+    public static Vector3f rotate(Vector3f vec, AxisAngle4f rotation){
+        return rotate(vec,new Quaternionf(rotation));
     }
-    public static Vec3 rotate(Vec3 vec, Quaternion rotation){
-        Quaternion result=new Quaternion(rotation);
-        Quaternion conj=new Quaternion(rotation);
+    public static Vector3f rotate(Vector3f vec, Quaternionfc rotation){
+        var result=new Quaternionf(rotation);
+        var conj=new Quaternionf(rotation);
         {
-            conj.conj();
+            conj.conjugate();
         }
-        result.mul(new Quaternion((float) vec.x(), (float) vec.y(), (float) vec.z(),0));
+        result.mul(new Quaternionf(vec.x(), vec.y(), vec.z(),0));
         result.mul(conj);
-        return new Vec3(result.i(),result.j(),result.k());
+        return new Vector3f(result.x(),result.y(),result.z());
+    }
+    public static Vec3 rotate(Vec3 vec, Quaternionfc rotation){
+        var result=new Quaternionf(rotation);
+        var conj=new Quaternionf(rotation);
+        {
+            conj.conjugate();
+        }
+        result.mul(new Quaternionf((float) vec.x(), (float) vec.y(), (float) vec.z(),0));
+        result.mul(conj);
+        return new Vec3(result.x(),result.y(),result.z());
     }
 
     public static Vector3f getRandomUnit(RandomSource random){
-        Vec3 vec=new Vec3(random.nextFloat()-0.5f,random.nextFloat()-0.5f,random.nextFloat()-0.5f).normalize();
-        return vec != Vec3.ZERO ? new Vector3f(vec) : Vector3f.XP.copy();
+        var vec=new Vector3f(random.nextFloat()-0.5f,random.nextFloat()-0.5f,random.nextFloat()-0.5f);
+        if (normalize(vec)){
+            return vec;
+        }
+        return new Vector3f(1,0,0);
+    }
+
+    public static boolean normalize(Vector3f vector){
+        if (vector.lengthSquared() > 1e-4){
+            vector.normalize();
+            return true;
+        }
+        return false;
     }
 }
