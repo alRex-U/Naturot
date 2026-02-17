@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -23,7 +24,7 @@ public class EulerRotation{
     public static EulerRotation withNoRotation(){
         return new EulerRotation(Vector3f.XP.copy());
     }
-    public static EulerRotation withRandomSlowRotation(Random rand){
+    public static EulerRotation withRandomSlowRotation(RandomSource rand){
         EulerRotation rotation=new EulerRotation(VecUtils.getRandomUnit(rand));
         rotation.setAngularVelocity((float) (rand.nextDouble() * NaturotConfig.Server.DEFAULT_ROTATION_VELOCITY.get()));
         return rotation;
